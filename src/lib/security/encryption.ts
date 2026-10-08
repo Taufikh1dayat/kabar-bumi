@@ -17,6 +17,9 @@ function getEncryptionKey(): Buffer {
  * Encrypts sensitive PII string using AES-256-GCM.
  * Output format: base64(iv:authTag:ciphertext)
  */
+export function encryptField(plainText: string): string;
+export function encryptField(plainText: null | undefined): null;
+export function encryptField(plainText: string | null | undefined): string | null;
 export function encryptField(plainText: string | null | undefined): string | null {
   if (!plainText) return null;
 
