@@ -107,7 +107,7 @@ export function Navbar() {
               className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                 pathname === "/"
                   ? "bg-slate-100 text-kabar-navy font-bold"
-                  : "text-slate-700 hover:text-kabar-navy hover:bg-slate-50"
+                  : "text-black hover:text-kabar-navy hover:bg-slate-50"
               }`}
             >
               Beranda
@@ -132,7 +132,7 @@ export function Navbar() {
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                       isOpenMenu || hasActiveChild
                         ? "bg-slate-100 text-kabar-navy font-bold shadow-sm"
-                        : "text-slate-700 hover:text-kabar-navy hover:bg-slate-50"
+                        : "text-black hover:text-kabar-navy hover:bg-slate-50"
                     }`}
                     aria-expanded={isOpenMenu}
                   >
@@ -158,7 +158,7 @@ export function Navbar() {
                               className={`block px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                                 isCurrent
                                   ? "bg-blue-50 text-kabar-navy font-bold"
-                                  : "text-slate-700 hover:bg-slate-50 hover:text-kabar-navy"
+                                  : "text-black hover:bg-slate-50 hover:text-kabar-navy"
                               }`}
                             >
                               {item.label}
@@ -177,7 +177,7 @@ export function Navbar() {
               className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                 pathname === "/donasi"
                   ? "bg-slate-100 text-kabar-navy font-bold"
-                  : "text-slate-700 hover:text-kabar-navy hover:bg-slate-50"
+                  : "text-black hover:text-kabar-navy hover:bg-slate-50"
               }`}
             >
               Donasi
@@ -188,7 +188,7 @@ export function Navbar() {
               className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                 pathname === "/kontak"
                   ? "bg-slate-100 text-kabar-navy font-bold"
-                  : "text-slate-700 hover:text-kabar-navy hover:bg-slate-50"
+                  : "text-black hover:text-kabar-navy hover:bg-slate-50"
               }`}
             >
               Kontak
@@ -222,7 +222,7 @@ export function Navbar() {
             </Link>
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2 rounded-lg text-slate-700 hover:bg-slate-100 focus:outline-none"
+              className="p-2 rounded-lg text-black hover:bg-slate-100 focus:outline-none"
               aria-label="Buka menu navigasi"
             >
               {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -241,7 +241,7 @@ export function Navbar() {
               className={`block px-3.5 py-2.5 rounded-xl text-base font-medium ${
                 pathname === "/"
                   ? "bg-slate-100 text-kabar-navy font-bold"
-                  : "text-slate-700 hover:bg-slate-50"
+                  : "text-black hover:bg-slate-50"
               }`}
             >
               Beranda
@@ -253,7 +253,7 @@ export function Navbar() {
                 <div key={key} className="border-b border-slate-100 pb-1">
                   <button
                     onClick={() => toggleMobileGroup(key)}
-                    className="flex items-center justify-between w-full px-3.5 py-2.5 text-base font-medium text-slate-800 hover:bg-slate-50 rounded-xl"
+                    className="flex items-center justify-between w-full px-3.5 py-2.5 text-base font-medium text-black hover:bg-slate-50 rounded-xl"
                   >
                     <span>{group.label}</span>
                     {isGroupExpanded ? (
@@ -270,7 +270,7 @@ export function Navbar() {
                           key={item.href}
                           href={item.href}
                           onClick={() => setIsOpen(false)}
-                          className="block px-3 py-2 text-sm text-slate-600 hover:text-kabar-navy font-medium rounded-lg"
+                          className="block px-3 py-2 text-sm text-neutral-900 hover:text-kabar-navy font-medium rounded-lg"
                         >
                           {item.label}
                         </Link>
@@ -287,7 +287,7 @@ export function Navbar() {
               className={`block px-3.5 py-2.5 rounded-xl text-base font-medium ${
                 pathname === "/donasi"
                   ? "bg-slate-100 text-kabar-navy font-bold"
-                  : "text-slate-700 hover:bg-slate-50"
+                  : "text-black hover:bg-slate-50"
               }`}
             >
               Donasi
@@ -299,7 +299,7 @@ export function Navbar() {
               className={`block px-3.5 py-2.5 rounded-xl text-base font-medium ${
                 pathname === "/kontak"
                   ? "bg-slate-100 text-kabar-navy font-bold"
-                  : "text-slate-700 hover:bg-slate-50"
+                  : "text-black hover:bg-slate-50"
               }`}
             >
               Kontak

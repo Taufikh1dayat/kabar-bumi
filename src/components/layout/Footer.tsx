@@ -4,7 +4,7 @@ import { Shield, Phone, Mail, MapPin, Heart, AlertCircle } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="bg-kabar-navy text-slate-200 pt-16 pb-8 border-t border-blue-950">
+    <footer className="bg-kabar-navy text-slate-200 pt-16 pb-8 border-t border-[#001a0d]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
           {/* Kolom 1: Profil & Slogan */}
@@ -37,7 +37,7 @@ export function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm">
               <li className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-400 mt-2 flex-shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0" />
                 <div>
                   <strong className="text-white block font-semibold">
                     Perlindungan
