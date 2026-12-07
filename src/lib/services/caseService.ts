@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { encryptField } from "@/lib/security/encryption";
+import { decryptField, encryptField } from "@/lib/security/encryption";
 import { generateTicketCode, normalizeTicketCode } from "@/lib/security/ticket";
 
 // Fallback in-memory store in dev when PostgreSQL is not configured/authenticated locally
@@ -307,4 +307,308 @@ export async function findCaseByTicket(ticketCode: string) {
   }
 
   return null;
+}
+
+export type AdminCaseStatus =
+  | "DITERIMA"
+  | "VERIFIKASI"
+  | "INVESTIGASI"
+  | "PENDAMPINGAN"
+  | "SELESAI"
+  | "DITUTUP";
+
+export type AdminCasePriority = "RENDAH" | "SEDANG" | "TINGGI" | "DARURAT";
+
+export interface AdminCaseSummary {
+  id: string;
+  ticketCode: string;
+  status: AdminCaseStatus;
+  priority: AdminCasePriority;
+  caseCategory: string;
+  victimName: string;
+  victimOriginCity: string;
+  victimOriginProvince: string;
+  destinationCountry: string;
+  reporterName: string;
+  reporterType: string;
+  createdAt: Date;
+  updatedAt: Date;
+  updatesCount: number;
+}
+
+export interface AdminCaseDetail extends AdminCaseSummary {
+  chronology: string;
+  demands: string | null;
+  reporterPhone: string;
+  reporterEmail: string | null;
+  reporterRelation: string | null;
+  victimGender: string;
+  victimNik: string | null;
+  victimPassport: string | null;
+  victimOriginAddress: string;
+  departureYear: string | null;
+  agencyName: string | null;
+  jobSector: string | null;
+  resolvedAt: Date | null;
+  updates: {
+    id: string;
+    title: string;
+    description: string;
+    isPublic: boolean;
+    createdAt: Date;
+  }[];
+}
+
+export async function listAllCasesForAdmin(): Promise<AdminCaseSummary[]> {
+  try {
+    const dbCases = await prisma.caseReport.findMany({
+      orderBy: { createdAt: "desc" },
+      include: {
+        _count: { select: { updates: true } },
+      },
+    });
+
+    return dbCases.map((c) => ({
+      id: c.id,
+      ticketCode: c.ticketCode,
+      status: c.status as AdminCaseStatus,
+      priority: c.priority as AdminCasePriority,
+      caseCategory: c.caseCategory,
+      victimName: c.victimName,
+      victimOriginCity: c.victimOriginCity,
+      victimOriginProvince: c.victimOriginProvince,
+      destinationCountry: c.destinationCountry,
+      reporterName: c.reporterName,
+      reporterType: c.reporterType,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+      updatesCount: c._count.updates,
+    }));
+  } catch (error: any) {
+    console.warn(
+      "[CASE_SERVICE] Menggunakan fallback store untuk listAllCasesForAdmin:",
+      error.message
+    );
+  }
+
+  return Array.from(caseStore.values())
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map((c) => ({
+      id: c.id,
+      ticketCode: c.ticketCode,
+      status: c.status,
+      priority: c.priority,
+      caseCategory: c.caseCategory,
+      victimName: c.victimName,
+      victimOriginCity: c.victimOriginCity,
+      victimOriginProvince: c.victimOriginProvince,
+      destinationCountry: c.destinationCountry,
+      reporterName: c.reporterName,
+      reporterType: c.reporterType,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+      updatesCount: c.updates.length,
+    }));
+}
+
+export async function getCaseDetailForAdmin(
+  ticketCode: string,
+  adminUserId?: string
+): Promise<AdminCaseDetail | null> {
+  const normalized = normalizeTicketCode(ticketCode);
+
+  try {
+    const dbCase = await prisma.caseReport.findUnique({
+      where: { ticketCode: normalized },
+      include: {
+        updates: {
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    });
+
+    if (dbCase) {
+      if (adminUserId && adminUserId !== "dev-admin-1") {
+        await prisma.auditLog
+          .create({
+            data: {
+              userId: adminUserId,
+              action: "VIEW_ENCRYPTED_CASE",
+              targetId: dbCase.ticketCode,
+              details: "Membuka detail kasus dan dekripsi PII korban",
+            },
+          })
+          .catch(() => {});
+      }
+
+      return {
+        id: dbCase.id,
+        ticketCode: dbCase.ticketCode,
+        status: dbCase.status as AdminCaseStatus,
+        priority: dbCase.priority as AdminCasePriority,
+        caseCategory: dbCase.caseCategory,
+        chronology: dbCase.chronology,
+        demands: dbCase.demands,
+        reporterType: dbCase.reporterType,
+        reporterName: dbCase.reporterName,
+        reporterPhone: decryptField(dbCase.reporterPhone) || "-",
+        reporterEmail: dbCase.reporterEmail,
+        reporterRelation: dbCase.reporterRelation,
+        victimName: dbCase.victimName,
+        victimGender: dbCase.victimGender,
+        victimNik: decryptField(dbCase.victimNik),
+        victimPassport: decryptField(dbCase.victimPassport),
+        victimOriginAddress: dbCase.victimOriginAddress,
+        victimOriginCity: dbCase.victimOriginCity,
+        victimOriginProvince: dbCase.victimOriginProvince,
+        destinationCountry: dbCase.destinationCountry,
+        departureYear: dbCase.departureYear,
+        agencyName: dbCase.agencyName,
+        jobSector: dbCase.jobSector,
+        createdAt: dbCase.createdAt,
+        updatedAt: dbCase.updatedAt,
+        resolvedAt: dbCase.resolvedAt,
+        updatesCount: dbCase.updates.length,
+        updates: dbCase.updates.map((u) => ({
+          id: u.id,
+          title: u.title,
+          description: u.description,
+          isPublic: u.isPublic,
+          createdAt: u.createdAt,
+        })),
+      };
+    }
+  } catch (error: any) {
+    console.warn(
+      "[CASE_SERVICE] Fallback detail kasus admin:",
+      error.message
+    );
+  }
+
+  const stored = caseStore.get(normalized);
+  if (!stored) return null;
+
+  return {
+    id: stored.id,
+    ticketCode: stored.ticketCode,
+    status: stored.status,
+    priority: stored.priority,
+    caseCategory: stored.caseCategory,
+    chronology: stored.chronology,
+    demands: stored.demands,
+    reporterType: stored.reporterType,
+    reporterName: stored.reporterName,
+    reporterPhone: decryptField(stored.reporterPhone) || stored.reporterPhone,
+    reporterEmail: stored.reporterEmail,
+    reporterRelation: stored.reporterRelation,
+    victimName: stored.victimName,
+    victimGender: stored.victimGender,
+    victimNik: decryptField(stored.victimNik),
+    victimPassport: decryptField(stored.victimPassport),
+    victimOriginAddress: stored.victimOriginAddress,
+    victimOriginCity: stored.victimOriginCity,
+    victimOriginProvince: stored.victimOriginProvince,
+    destinationCountry: stored.destinationCountry,
+    departureYear: stored.departureYear,
+    agencyName: stored.agencyName,
+    jobSector: stored.jobSector,
+    createdAt: stored.createdAt,
+    updatedAt: stored.updatedAt,
+    resolvedAt: stored.resolvedAt,
+    updatesCount: stored.updates.length,
+    updates: [...stored.updates]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((u) => ({
+        id: u.id,
+        title: u.title,
+        description: u.description,
+        isPublic: u.isPublic,
+        createdAt: u.createdAt,
+      })),
+  };
+}
+
+export async function updateCaseForAdmin(params: {
+  ticketCode: string;
+  status: AdminCaseStatus;
+  priority?: AdminCasePriority;
+  noteTitle: string;
+  noteDescription: string;
+  isPublic: boolean;
+  adminUserId?: string;
+}) {
+  const normalized = normalizeTicketCode(params.ticketCode);
+  const now = new Date();
+  const isResolved =
+    params.status === "SELESAI" || params.status === "DITUTUP";
+
+  try {
+    const existing = await prisma.caseReport.findUnique({
+      where: { ticketCode: normalized },
+    });
+
+    if (existing) {
+      const updated = await prisma.caseReport.update({
+        where: { ticketCode: normalized },
+        data: {
+          status: params.status as any,
+          ...(params.priority ? { priority: params.priority as any } : {}),
+          resolvedAt: isResolved ? existing.resolvedAt ?? now : null,
+          updates: {
+            create: {
+              title: params.noteTitle,
+              description: params.noteDescription,
+              isPublic: params.isPublic,
+              ...(params.adminUserId && params.adminUserId !== "dev-admin-1"
+                ? { authorId: params.adminUserId }
+                : {}),
+            },
+          },
+        },
+        include: {
+          updates: { orderBy: { createdAt: "desc" } },
+        },
+      });
+
+      if (params.adminUserId && params.adminUserId !== "dev-admin-1") {
+        await prisma.auditLog
+          .create({
+            data: {
+              userId: params.adminUserId,
+              action: "UPDATE_CASE_STATUS",
+              targetId: updated.ticketCode,
+              details: `Status diubah ke ${params.status}: ${params.noteTitle}`,
+            },
+          })
+          .catch(() => {});
+      }
+
+      return updated;
+    }
+  } catch (error: any) {
+    console.warn(
+      "[CASE_SERVICE] Fallback update kasus admin:",
+      error.message
+    );
+  }
+
+  const stored = caseStore.get(normalized);
+  if (!stored) return null;
+
+  stored.status = params.status;
+  if (params.priority) {
+    stored.priority = params.priority;
+  }
+  stored.updatedAt = now;
+  stored.resolvedAt = isResolved ? stored.resolvedAt ?? now : null;
+  stored.updates.push({
+    id: "up-" + Date.now(),
+    title: params.noteTitle,
+    description: params.noteDescription,
+    isPublic: params.isPublic,
+    createdAt: now,
+  });
+
+  caseStore.set(normalized, stored);
+  return stored;
 }
